@@ -37,9 +37,11 @@ Tests: `cd backend && go test ./...`
 ## Deploy with Docker Compose (appserver + MinIO on dbserver)
 
 ```
-Cloudflare Tunnel ─▶ appserver:8088 ─ nginx ─┬─ /api, /ws ─▶ api (Go)  ─▶ MinIO @ dbserver:9000
-                                              └─ /*        ─▶ web (Next)
+Cloudflare Tunnel ─▶ appserver:3000  web (Next) ──/api, /ws──▶ api:8080 (Go, internal) ─▶ MinIO @ dbserver:9000
 ```
+
+The tunnel only points at the frontend. Next proxies `/api` and `/ws` (including WebSocket upgrades) to the
+backend over the compose network; the backend port isn't opened to the host.
 
 **1. MinIO on the dbserver:** fill `MINIO_ACCESS_KEY`/`MINIO_SECRET_KEY` with the MinIO root credentials.
 The `snapbareng` bucket and its lifecycle rules (`raw/` 1 day, `results/` 7 days) are created by the backend at startup.
@@ -55,9 +57,10 @@ docker compose up -d --build
 docker compose logs -f api              # should log: storage: minio ... bucket=snapbareng
 ```
 
-**3. Cloudflare Tunnel:** `snapbareng.juliasta.my.id` → `http://<appserver-ip>:8088`.
-Or run cloudflared from this compose: fill in `CLOUDFLARE_TUNNEL_TOKEN` in `.env`, run
-`docker compose --profile tunnel up -d`, and set the service target to `http://nginx:80`.
+**3. Cloudflare Tunnel:** one Public Hostname entry, `snapbareng.juliasta.my.id` → `http://<appserver-ip>:3000`.
+Using cloudflared from this compose (`--profile tunnel`)? The service is `http://web:3000`.
+
+The backend reads the visitor IP from `CF-Connecting-IP` (`PROXY_HEADER` in `backend/.env`), used for the room-creation limit.
 
 With `STORAGE=minio`, the api container exits with a clear log message if MinIO can't be reached.
 It doesn't silently fall back to storing files inside the container.
@@ -66,7 +69,7 @@ It doesn't silently fall back to storing files inside the container.
 
 1. Backend: `cd backend && GOOS=linux GOARCH=amd64 go build -o server ./cmd/server` → `/opt/snapbareng/backend/server`, env in the format of `backend/.env.example` → `/etc/snapbareng/backend.env`, unit `deploy/snapbareng-api.service`.
 2. Frontend: `cd frontend && npm ci && npm run build`, then copy `.next/standalone/` → `/opt/snapbareng/web/`, plus `.next/static` → `/opt/snapbareng/web/.next/static` and `public/` → `/opt/snapbareng/web/public`. Unit: `deploy/snapbareng-web.service`.
-3. Nginx: `deploy/nginx.conf` (`/api` + `/ws` → Go, the rest → Next, `client_max_body_size 6m`, long WS timeout).
+3. Routing: `/api` + `/ws` → Go, the rest → Next (via Cloudflare Tunnel as above, or a reverse proxy like `deploy/nginx.conf`).
 4. Cloudflare Tunnel → `http://appserver:80`.
 5. The MinIO bucket and lifecycle rules (`raw/` 1 day, `results/` 7 days) are created automatically by the backend at startup.
 

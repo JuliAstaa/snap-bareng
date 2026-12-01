@@ -35,10 +35,11 @@ type Config struct {
 	TurnURLs   []string
 	StunURLs   []string
 
-	RoomTTL         time.Duration
-	ResultTTL       time.Duration
-	RoomsPerHourIP  int
-	TrustProxy      bool
+	RoomTTL        time.Duration
+	ResultTTL      time.Duration
+	RoomsPerHourIP int
+	// ProxyHeader holds the real client IP (set by Cloudflare / a reverse proxy). Empty = socket address.
+	ProxyHeader     string
 	ShutdownTimeout time.Duration
 }
 
@@ -60,7 +61,7 @@ func Load() Config {
 		RoomTTL:         envDur("ROOM_TTL", 2*time.Hour),
 		ResultTTL:       envDur("RESULT_TTL", 7*24*time.Hour),
 		RoomsPerHourIP:  envInt("ROOMS_PER_HOUR_IP", 10),
-		TrustProxy:      envBool("TRUST_PROXY", true),
+		ProxyHeader:     env("PROXY_HEADER", "CF-Connecting-IP"),
 		ShutdownTimeout: 10 * time.Second,
 	}
 	// Accept "http://host:9000" as well as "host:9000".
