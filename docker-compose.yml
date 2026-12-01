@@ -4,7 +4,7 @@
 #   cp backend/.env.example backend/.env    # fill in URL_SECRET + MinIO credentials
 #   docker compose up -d --build
 #
-# Cloudflare Tunnel only needs ONE entry: snapbareng.juliasta.my.id → http://<appserver-ip>:${WEB_PORT:-3000}
+# Cloudflare Tunnel only needs ONE entry: snapbareng.juliasta.my.id → http://<appserver-ip>:${WEB_PORT:-3010}
 # Next proxies /api and /ws (WebSocket too) to the api container over the internal network.
 # Bundled cloudflared (--profile tunnel)? Set the target to http://web:3000.
 
@@ -41,7 +41,7 @@ services:
       BACKEND_URL: http://api:8080
       TZ: Asia/Jakarta
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${WEB_PORT:-3010}:3000"
     depends_on:
       api:
         condition: service_healthy

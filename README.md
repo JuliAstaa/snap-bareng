@@ -37,7 +37,7 @@ Tests: `cd backend && go test ./...`
 ## Deploy with Docker Compose (appserver + MinIO on dbserver)
 
 ```
-Cloudflare Tunnel ─▶ appserver:3000  web (Next) ──/api, /ws──▶ api:8080 (Go, internal) ─▶ MinIO @ dbserver:9000
+Cloudflare Tunnel ─▶ appserver:3010  web (Next) ──/api, /ws──▶ api:8080 (Go, internal) ─▶ MinIO @ dbserver:9000
 ```
 
 The tunnel only points at the frontend. Next proxies `/api` and `/ws` (including WebSocket upgrades) to the
@@ -57,7 +57,7 @@ docker compose up -d --build
 docker compose logs -f api              # should log: storage: minio ... bucket=snapbareng
 ```
 
-**3. Cloudflare Tunnel:** one Public Hostname entry, `snapbareng.juliasta.my.id` → `http://<appserver-ip>:3000`.
+**3. Cloudflare Tunnel:** one Public Hostname entry, `snapbareng.juliasta.my.id` → `http://<appserver-ip>:3010` (`WEB_PORT` in `.env`).
 Using cloudflared from this compose (`--profile tunnel`)? The service is `http://web:3000`.
 
 The backend reads the visitor IP from `CF-Connecting-IP` (`PROXY_HEADER` in `backend/.env`), used for the room-creation limit.
