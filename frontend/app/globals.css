@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f1e8;
+  --foreground: #1d1b19;
+  --card: #fffdf9;
+  --line: #e4dccf;
+  --muted: #7d746a;
+  --accent: #e0492f;
+  --accent-fg: #ffffff;
+  --ok: #2f8a57;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14120f;
+    --foreground: #f2ece2;
+    --card: #1e1b17;
+    --line: #34302a;
+    --muted: #a39a8e;
+    --accent: #ff6a4d;
+    --accent-fg: #1a0d09;
+    --ok: #5cc98a;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-card px-4 py-2.5 text-sm font-medium transition hover:border-muted active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-sm transition hover:brightness-105 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-card;
+}
+
+@utility input {
+  @apply w-full rounded-xl border border-line bg-card px-4 py-3 text-base outline-none transition focus:border-accent disabled:opacity-70;
+}
+
+@utility chip {
+  @apply rounded-full border border-line px-3 py-1.5 text-sm transition disabled:opacity-50;
+  &[data-on="true"] {
+    @apply border-foreground bg-foreground text-background opacity-100;
+  }
+}
+
+@utility label {
+  @apply text-xs font-semibold uppercase tracking-wider text-muted;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.animate-flash {
+  animation: flash 450ms ease-out forwards;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop {
+  animation: pop 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}

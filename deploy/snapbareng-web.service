@@ -1,0 +1,19 @@
+[Unit]
+Description=snap.bareng Next.js (standalone)
+After=network-online.target snapbareng-api.service
+
+[Service]
+User=snapbareng
+WorkingDirectory=/opt/snapbareng/web
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+# Server-side fetch for /h/[id] goes straight to the Go API.
+Environment=BACKEND_URL=http://127.0.0.1:8080
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

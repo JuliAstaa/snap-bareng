@@ -1,0 +1,22 @@
+[Unit]
+Description=snap.bareng Go API + WebSocket
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=snapbareng
+WorkingDirectory=/opt/snapbareng/backend
+# Same format as backend/.env.example
+EnvironmentFile=/etc/snapbareng/backend.env
+ExecStart=/opt/snapbareng/backend/server
+Restart=on-failure
+RestartSec=3
+# Rooms live in memory; give WS clients time to see the close.
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/snapbareng/data
+
+[Install]
+WantedBy=multi-user.target
