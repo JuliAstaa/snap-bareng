@@ -4,12 +4,12 @@ import { set, useRoom } from "./room";
 let opening: Promise<void> | null = null;
 
 /** Opens (or re-opens) the local camera and publishes it to the store. */
-export function startCamera(): Promise<void> {
+export function startCamera(opts: { audio?: boolean } = {}): Promise<void> {
   if (opening) return opening;
   opening = (async () => {
     try {
       useRoom.getState().localStream?.getTracks().forEach((t) => t.stop());
-      const stream = await openCamera();
+      const stream = await openCamera(opts.audio ?? true);
       for (const track of stream.getVideoTracks()) {
         // Safari iOS stops the camera when the tab goes to the background.
         track.addEventListener("ended", () => {

@@ -41,13 +41,14 @@ export function useStripInput(): StripInput | null {
   const pairs = useSlotPairs(state);
   const host = state?.peers.find((p) => p.role === "host")?.name ?? "";
   const guest = state?.peers.find((p) => p.role === "guest")?.name ?? "";
+  const single = state?.mode === "local";
   const s = state?.settings;
   return useMemo(
     () =>
       s
-        ? { layout: s.layout, frame: s.frame, filter: s.filter, caption: s.caption, names: [host, guest], pairs }
+        ? { layout: s.layout, frame: s.frame, filter: s.filter, caption: s.caption, names: [host, guest], single, pairs }
         : null,
-    [s, host, guest, pairs],
+    [s, host, guest, single, pairs],
   );
 }
 
@@ -58,7 +59,7 @@ export function StripCanvas({ input, className = "" }: { input: StripInput; clas
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     renderStrip(ref.current, input, dpr);
   }, [input]);
-  const { width, height } = stripSize(input.layout);
+  const { width, height } = stripSize(input.layout, 1, input.single);
   return (
     <canvas
       ref={ref}

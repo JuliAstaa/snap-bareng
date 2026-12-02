@@ -1,7 +1,7 @@
 "use client";
 
-import { useFriend, useRoom } from "@/store/room";
-import { ReadyBar } from "./ReadyBar";
+import { useFriend, useIsLocal, useRoom } from "@/store/room";
+import { ReadyBar, StartBar } from "./ReadyBar";
 import { SettingsPanel } from "./SettingsPanel";
 import { SharePanel } from "./SharePanel";
 import { StripCanvas, useStripInput } from "./StripCanvas";
@@ -11,6 +11,25 @@ export function LobbyView() {
   const code = useRoom((s) => s.code);
   const friend = useFriend();
   const input = useStripInput();
+  const local = useIsLocal();
+
+  if (local) {
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+          <div className="space-y-4">
+            <VideoTiles />
+            <SettingsPanel />
+          </div>
+          <aside className="mx-auto w-full max-w-[260px] lg:sticky lg:top-4 lg:self-start">
+            <p className="label mb-2 text-center">Preview</p>
+            {input && <StripCanvas input={input} />}
+          </aside>
+        </div>
+        <StartBar />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -1,8 +1,9 @@
-export async function openCamera(): Promise<MediaStream> {
+export async function openCamera(audio = true): Promise<MediaStream> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("Browser tidak mendukung kamera (pastikan pakai HTTPS).");
   }
   const video = { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } };
+  if (!audio) return navigator.mediaDevices.getUserMedia({ video, audio: false });
   try {
     return await navigator.mediaDevices.getUserMedia({ video, audio: true });
   } catch (e) {

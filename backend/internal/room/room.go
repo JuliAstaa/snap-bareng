@@ -27,6 +27,7 @@ const staleGuest = 5 * time.Minute
 // Room is an actor: every state change runs inside loop(), one event at a time.
 type Room struct {
 	Code string
+	Mode Mode
 	hub  *Hub
 
 	events chan func()
@@ -50,9 +51,10 @@ type Room struct {
 	timerGen        int
 }
 
-func newRoom(code string, hub *Hub) *Room {
+func newRoom(code string, mode Mode, hub *Hub) *Room {
 	r := &Room{
 		Code:        code,
+		Mode:        mode,
 		hub:         hub,
 		events:      make(chan func(), 128),
 		done:        make(chan struct{}),
@@ -147,6 +149,7 @@ func encode(m outMsg) []byte {
 func (r *Room) snapshot() Snapshot {
 	s := Snapshot{
 		Code:        r.Code,
+		Mode:        r.Mode,
 		Phase:       r.phase,
 		Round:       r.round,
 		Settings:    r.settings,
@@ -232,6 +235,10 @@ func (r *Room) join(c *Client, name, token string) (Role, string, error) {
 			}
 		}
 	}
+	if r.Mode == ModeLocal {
+		// One-device room: only the creator (with its token) can be in it.
+		return "", "", ErrRoomFull
+	}
 	g, exists := r.peers[RoleGuest]
 	if exists && (g.Connected || r.phase != PhaseLobby || time.Since(g.leftAt) < staleGuest) {
 		return "", "", ErrRoomFull
@@ -245,6 +252,10 @@ func (r *Room) join(c *Client, name, token string) (Role, string, error) {
 }
 
 func (r *Room) allConnected() bool {
+	if r.Mode == ModeLocal {
+		h := r.peers[RoleHost]
+		return h != nil && h.Connected
+	}
 	if len(r.peers) < 2 {
 		return false
 	}
@@ -396,10 +407,13 @@ func (r *Room) onStart(c *Client, role Role) {
 		sendErr(c, "not_ready", "Teman belum terhubung")
 		return
 	}
-	for _, p := range r.peers {
-		if !p.Ready {
-			sendErr(c, "not_ready", "Belum semua siap")
-			return
+	// One device: pressing start is the ready signal.
+	if r.Mode != ModeLocal {
+		for _, p := range r.peers {
+			if !p.Ready {
+				sendErr(c, "not_ready", "Belum semua siap")
+				return
+			}
 		}
 	}
 	n := Layouts[r.settings.Layout] + 1 // one spare shot
@@ -435,7 +449,7 @@ func (r *Room) scheduleShots(indexes []int) {
 				return
 			}
 			for _, it := range items {
-				if sh := r.shots[it.Index]; !sh.complete() {
+				if sh := r.shots[it.Index]; !sh.complete(r.Mode) {
 					sh.Failed = true
 				}
 			}
@@ -573,14 +587,14 @@ func (r *Room) PhotoUploaded(role Role, round, index int, key, url string) error
 		}
 		sh := r.shots[index]
 		*sh.photo(role) = &Photo{URL: url, UploadedAt: time.Now(), objectKey: key}
-		if sh.complete() {
+		if sh.complete(r.Mode) {
 			sh.Failed = false
 		}
 		r.broadcast(outMsg{"type": "photo_uploaded", "who": role, "index": index, "round": round, "url": url})
 		if r.phase == PhaseSession && r.schedule != nil && r.schedule.Round == round {
 			done := true
 			for _, it := range r.schedule.Shots {
-				if !r.shots[it.Index].complete() {
+				if !r.shots[it.Index].complete(r.Mode) {
 					done = false
 				}
 			}
@@ -618,6 +632,7 @@ func (r *Room) SetResult(id, url string) error {
 
 type Info struct {
 	Code  string `json:"code"`
+	Mode  Mode   `json:"mode"`
 	Phase Phase  `json:"phase"`
 	Full  bool   `json:"full"`
 	Host  string `json:"host"`
@@ -625,11 +640,14 @@ type Info struct {
 
 func (r *Room) Info() (Info, error) {
 	return call(r, func() Info {
-		i := Info{Code: r.Code, Phase: r.phase}
+		i := Info{Code: r.Code, Mode: r.Mode, Phase: r.phase}
+		if r.Mode == ModeLocal {
+			i.Full = true
+		}
 		if h := r.peers[RoleHost]; h != nil {
 			i.Host = h.Name
 		}
-		if g := r.peers[RoleGuest]; g != nil {
+		if g := r.peers[RoleGuest]; g != nil && r.Mode != ModeLocal {
 			i.Full = g.Connected || r.phase != PhaseLobby || time.Since(g.leftAt) < staleGuest
 		}
 		return i

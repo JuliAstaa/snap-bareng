@@ -108,6 +108,7 @@ function Connected({
 }) {
   const phase = useRoom((s) => s.state?.phase);
   const role = useRoom((s) => s.role);
+  const local = useRoom((s) => s.state?.mode === "local");
   const status = useRoom((s) => s.status);
   const sockRef = useRef<RoomSocket | null>(null);
   const onFatalRef = useRef(onFatal);
@@ -186,11 +187,11 @@ function Connected({
     };
   }, [code, identity]);
 
-  // Camera: open once we are in the room.
+  // Camera: open once we are in the room. One-device rooms need no mic.
   useEffect(() => {
     if (!role) return;
-    void startCamera();
-  }, [role]);
+    void startCamera({ audio: !local });
+  }, [role, local]);
   useEffect(() => () => stopCamera(), []);
 
   // Live video link.
@@ -199,7 +200,7 @@ function Connected({
   const linkRef = useRef<PeerLink | null>(null);
   useEffect(() => {
     const sock = sockRef.current;
-    if (!role || !sock) return;
+    if (!role || !sock || local) return;
     const link = new PeerLink(
       sock,
       role,
@@ -211,7 +212,7 @@ function Connected({
       link.close();
       linkRef.current = null;
     };
-  }, [role]);
+  }, [role, local]);
   useEffect(() => {
     linkRef.current?.setLocalStream(localStream);
   }, [localStream, role]);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { captureJpeg } from "@/lib/camera";
 import { serverNow } from "@/lib/clock";
 import { uploadWithRetry } from "@/lib/upload";
-import { set, useFriend, useRoom, type UploadStatus } from "@/store/room";
+import { set, useFriend, useIsLocal, useRoom, type UploadStatus } from "@/store/room";
 import { VideoTile } from "./ui";
 
 // A shot whose time passed more than this long ago (e.g. after a reconnect) is skipped.
@@ -21,6 +21,7 @@ export function SessionView() {
   const local = useRoom((s) => s.localStream);
   const remote = useRoom((s) => s.remoteStream);
   const friend = useFriend();
+  const oneDevice = useIsLocal();
 
   const videoEl = useRef<HTMLVideoElement | null>(null);
   const handled = useRef(new Set<string>());
@@ -118,13 +119,15 @@ export function SessionView() {
           )}
           {flash > 0 && <div key={flash} className="animate-flash pointer-events-none absolute inset-0 bg-white" />}
         </VideoTile>
-        <div className="absolute bottom-3 right-3 w-[28%]">
-          <VideoTile
-            stream={friend?.connected ? remote : null}
-            label={friend?.name}
-            className="aspect-[3/4] border-2 border-white/70 shadow-lg sm:aspect-video"
-          />
-        </div>
+        {!oneDevice && (
+          <div className="absolute bottom-3 right-3 w-[28%]">
+            <VideoTile
+              stream={friend?.connected ? remote : null}
+              label={friend?.name}
+              className="aspect-[3/4] border-2 border-white/70 shadow-lg sm:aspect-video"
+            />
+          </div>
+        )}
       </div>
 
       <Progress shots={shots} schedule={schedule} />

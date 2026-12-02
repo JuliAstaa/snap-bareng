@@ -2,6 +2,8 @@
 
 export type Phase = "lobby" | "session" | "review" | "edit" | "result";
 export type Role = "host" | "guest";
+/** remote: two people, two devices. local: everyone in front of one device. */
+export type Mode = "remote" | "local";
 export type Layout = "strip3" | "strip4" | "grid";
 export type Frame = "classic" | "noir" | "blush" | "mint" | "film";
 export type Filter = "none" | "bw" | "warm" | "cool" | "vintage";
@@ -48,6 +50,7 @@ export interface Schedule {
 
 export interface RoomState {
   code: string;
+  mode: Mode;
   phase: Phase;
   round: number;
   settings: Settings;

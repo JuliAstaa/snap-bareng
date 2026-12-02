@@ -2,7 +2,8 @@ import type { Filter, Frame, Layout } from "./types";
 
 /**
  * Photostrip renderer shared by the lobby preview, the editor and the final result, so
- * every view is pixel-identical. Each slot holds a *pair*: host photo left, guest right.
+ * every view is pixel-identical. Remote mode: each slot holds a *pair* (host photo left,
+ * guest right). Local mode (`single`): each slot holds one wide 4:3 photo from the one device.
  */
 
 export interface StripPair {
@@ -16,6 +17,8 @@ export interface StripInput {
   filter: Filter;
   caption: string;
   names: [string, string];
+  /** One photo per slot (local mode) instead of a host/guest pair. */
+  single?: boolean;
   date?: Date;
   pairs: (StripPair | null)[];
 }
@@ -46,19 +49,21 @@ const GAP = 14;
 const PAIR_GAP = 6;
 const FOOTER = 104;
 
-function geometry(layout: Layout) {
+function geometry(layout: Layout, single = false) {
   const cols = layout === "grid" ? 2 : 1;
   const rows = { strip3: 3, strip4: 4, grid: 2 }[layout];
-  const photo = layout === "grid" ? 200 : 250; // square photo cell
-  const pairW = photo * 2 + PAIR_GAP;
+  const photo = layout === "grid" ? 200 : 250; // square photo cell (pair mode)
+  const pairW = photo * 2 + PAIR_GAP; // width of one slot
+  // Slot height: a square per person, or one 4:3 photo spanning the slot.
+  const slotH = single ? Math.round((pairW * 3) / 4) : photo;
   const side = layout === "grid" ? PAD : PAD + 14; // room for film sprockets
   const width = side * 2 + cols * pairW + (cols - 1) * GAP;
-  const height = PAD + rows * photo + (rows - 1) * GAP + FOOTER;
-  return { cols, rows, photo, pairW, side, width, height };
+  const height = PAD + rows * slotH + (rows - 1) * GAP + FOOTER;
+  return { cols, rows, photo, pairW, slotH, side, width, height };
 }
 
-export function stripSize(layout: Layout, scale = 1) {
-  const g = geometry(layout);
+export function stripSize(layout: Layout, scale = 1, single = false) {
+  const g = geometry(layout, single);
   return { width: Math.round(g.width * scale), height: Math.round(g.height * scale) };
 }
 
@@ -108,9 +113,9 @@ function applyFilter(data: Uint8ClampedArray, f: Filter) {
   }
 }
 
-/** Center-crops src to a square of `size` px and applies the filter. Cached per image. */
-function squareCell(src: CanvasImageSource, size: number, filter: Filter): CanvasImageSource {
-  const key = `${filter}:${size}`;
+/** Center-crops src to a w×h cell (cover) and applies the filter. Cached per image. */
+function coverCell(src: CanvasImageSource, cw: number, ch: number, filter: Filter): CanvasImageSource {
+  const key = `${filter}:${cw}x${ch}`;
   const cacheable = typeof src === "object" && !(src instanceof HTMLVideoElement);
   if (cacheable) {
     const hit = filterCache.get(src)?.get(key);
@@ -118,12 +123,15 @@ function squareCell(src: CanvasImageSource, size: number, filter: Filter): Canva
   }
   const { w, h } = sourceSize(src);
   const c = document.createElement("canvas");
-  c.width = c.height = size;
+  c.width = cw;
+  c.height = ch;
   const ctx = c.getContext("2d", { willReadFrequently: filter !== "none" })!;
-  const s = Math.min(w, h);
-  ctx.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
+  const k = Math.min(w / cw, h / ch);
+  const sw = cw * k;
+  const sh = ch * k;
+  ctx.drawImage(src, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, cw, ch);
   if (filter !== "none") {
-    const img = ctx.getImageData(0, 0, size, size);
+    const img = ctx.getImageData(0, 0, cw, ch);
     applyFilter(img.data, filter);
     ctx.putImageData(img, 0, 0);
   }
@@ -153,7 +161,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 export function renderStrip(canvas: HTMLCanvasElement, input: StripInput, scale = 1) {
-  const g = geometry(input.layout);
+  const g = geometry(input.layout, input.single);
   const t = THEMES[input.frame] ?? THEMES.classic;
   canvas.width = Math.round(g.width * scale);
   canvas.height = Math.round(g.height * scale);
@@ -176,20 +184,24 @@ export function renderStrip(canvas: HTMLCanvasElement, input: StripInput, scale 
     ctx.globalAlpha = 1;
   }
 
-  const cell = Math.round(g.photo * scale);
   const slots = g.cols * g.rows;
   for (let i = 0; i < slots; i++) {
     const col = i % g.cols;
     const row = Math.floor(i / g.cols);
     const x = g.side + col * (g.pairW + GAP);
-    const y = PAD + row * (g.photo + GAP);
+    const y = PAD + row * (g.slotH + GAP);
     const pair = input.pairs[i] ?? null;
-    drawPhoto(ctx, pair?.host ?? null, x, y, g.photo, cell, input.filter, t, input.names[0]);
-    drawPhoto(ctx, pair?.guest ?? null, x + g.photo + PAIR_GAP, y, g.photo, cell, input.filter, t, input.names[1]);
+    if (input.single) {
+      drawPhoto(ctx, pair?.host ?? null, x, y, g.pairW, g.slotH, scale, input.filter, t, input.names[0]);
+    } else {
+      drawPhoto(ctx, pair?.host ?? null, x, y, g.photo, g.photo, scale, input.filter, t, input.names[0]);
+      const gx = x + g.photo + PAIR_GAP;
+      drawPhoto(ctx, pair?.guest ?? null, gx, y, g.photo, g.photo, scale, input.filter, t, input.names[1]);
+    }
   }
 
   // footer
-  const fy = PAD + g.rows * g.photo + (g.rows - 1) * GAP;
+  const fy = PAD + g.rows * g.slotH + (g.rows - 1) * GAP;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = t.fg;
@@ -209,25 +221,26 @@ function drawPhoto(
   src: CanvasImageSource | null,
   x: number,
   y: number,
-  size: number,
-  pixels: number,
+  w: number,
+  h: number,
+  scale: number,
   filter: Filter,
   t: Theme,
   label: string,
 ) {
   ctx.save();
-  roundRect(ctx, x, y, size, size, 6);
+  roundRect(ctx, x, y, w, h, 6);
   ctx.clip();
   if (src && sourceSize(src).w > 0) {
-    ctx.drawImage(squareCell(src, pixels, filter), x, y, size, size);
+    ctx.drawImage(coverCell(src, Math.round(w * scale), Math.round(h * scale), filter), x, y, w, h);
   } else {
     ctx.fillStyle = t.empty;
-    ctx.fillRect(x, y, size, size);
+    ctx.fillRect(x, y, w, h);
     ctx.fillStyle = t.muted;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `600 ${Math.round(size / 4)}px system-ui, sans-serif`;
-    ctx.fillText((label.trim()[0] ?? "?").toUpperCase(), x + size / 2, y + size / 2);
+    ctx.font = `600 ${Math.round(Math.min(w, h) / 4)}px system-ui, sans-serif`;
+    ctx.fillText((label.trim()[0] ?? "?").toUpperCase(), x + w / 2, y + h / 2);
   }
   ctx.restore();
 }

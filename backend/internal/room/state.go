@@ -16,6 +16,21 @@ const (
 	PhaseResult  Phase = "result"
 )
 
+// Mode: remote = two people on two devices; local = everyone in front of one device.
+type Mode string
+
+const (
+	ModeRemote Mode = "remote"
+	ModeLocal  Mode = "local"
+)
+
+func ParseMode(s string) Mode {
+	if Mode(s) == ModeLocal {
+		return ModeLocal
+	}
+	return ModeRemote
+}
+
 type Role string
 
 const (
@@ -119,7 +134,12 @@ func (s *Shot) photo(r Role) **Photo {
 	return &s.Guest
 }
 
-func (s *Shot) complete() bool { return s.Host != nil && s.Guest != nil }
+func (s *Shot) complete(m Mode) bool {
+	if m == ModeLocal {
+		return s.Host != nil
+	}
+	return s.Host != nil && s.Guest != nil
+}
 
 type ScheduleItem struct {
 	Index int   `json:"index"`
@@ -134,6 +154,7 @@ type Schedule struct {
 // Snapshot is what clients receive in `state` and `welcome` messages.
 type Snapshot struct {
 	Code        string    `json:"code"`
+	Mode        Mode      `json:"mode"`
 	Phase       Phase     `json:"phase"`
 	Round       int       `json:"round"`
 	Settings    Settings  `json:"settings"`

@@ -61,6 +61,10 @@ export function useFriend(): Peer | undefined {
   return useRoom((s) => s.state?.peers.find((p) => p.role !== s.role));
 }
 
+export function useIsLocal() {
+  return useRoom((s) => s.state?.mode === "local");
+}
+
 export function useIsHost() {
   return useRoom((s) => s.role === "host");
 }

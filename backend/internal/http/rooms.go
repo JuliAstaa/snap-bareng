@@ -2,6 +2,8 @@ package api
 
 import (
 	"github.com/gofiber/fiber/v2"
+
+	"snapbareng/internal/room"
 )
 
 func (a *API) createRoom(c *fiber.Ctx) error {
@@ -14,11 +16,13 @@ func (a *API) createRoom(c *fiber.Ctx) error {
 	}
 	var body struct {
 		Name string `json:"name"`
+		Mode string `json:"mode"`
 	}
 	_ = c.BodyParser(&body)
-	r, token := a.Hub.Create(body.Name)
+	r, token := a.Hub.Create(body.Name, room.ParseMode(body.Mode))
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"code":  r.Code,
+		"mode":  r.Mode,
 		"token": token,
 		"url":   a.Cfg.PublicURL + "/r/" + r.Code,
 	})

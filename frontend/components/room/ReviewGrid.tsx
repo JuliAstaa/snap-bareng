@@ -10,23 +10,30 @@ export function ReviewGrid() {
   if (!state) return null;
   const host = state.peers.find((p) => p.role === "host");
   const guest = state.peers.find((p) => p.role === "guest");
-  const okCount = state.shots.filter((s) => s.host && s.guest).length;
+  const local = state.mode === "local";
+  const okCount = state.shots.filter((s) => s.host && (local || s.guest)).length;
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-lg font-semibold">Cek hasil jepretan</h1>
         <p className="text-sm text-muted">
-          Ada yang merem atau blur? Minta retake satu jepretan, nanti diulang serentak.
+          {local
+            ? "Ada yang merem atau blur? Retake satu jepretan saja."
+            : "Ada yang merem atau blur? Minta retake satu jepretan, nanti diulang serentak."}
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {state.shots.map((s) => (
           <div key={s.index} className="card overflow-hidden">
-            <div className="grid grid-cols-2 gap-0.5 bg-line">
-              <Thumb photo={s.host} name={host?.name} />
-              <Thumb photo={s.guest} name={guest?.name} />
-            </div>
+            {local ? (
+              <Thumb photo={s.host} wide />
+            ) : (
+              <div className="grid grid-cols-2 gap-0.5 bg-line">
+                <Thumb photo={s.host} name={host?.name} />
+                <Thumb photo={s.guest} name={guest?.name} />
+              </div>
+            )}
             <div className="flex items-center justify-between px-3 py-2">
               <span className="text-sm">
                 #{s.index + 1}
@@ -41,7 +48,7 @@ export function ReviewGrid() {
       </div>
       <div className="card sticky bottom-3 flex flex-wrap items-center justify-between gap-3 p-3 shadow-lg">
         <span className="text-sm text-muted">
-          {okCount} dari {state.shots.length} jepretan lengkap
+          {okCount} dari {state.shots.length} jepretan {local ? "masuk" : "lengkap"}
         </span>
         {isHost ? (
           <button className="btn-primary" disabled={okCount === 0} onClick={() => send({ type: "phase", phase: "edit" })}>
@@ -55,9 +62,9 @@ export function ReviewGrid() {
   );
 }
 
-function Thumb({ photo, name }: { photo: Photo | null; name?: string }) {
+function Thumb({ photo, name, wide }: { photo: Photo | null; name?: string; wide?: boolean }) {
   return (
-    <div className="relative aspect-square bg-card">
+    <div className={`relative bg-card ${wide ? "aspect-[4/3]" : "aspect-square"}`}>
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photo.url} alt={`Foto ${name ?? ""}`} className="h-full w-full object-cover" />

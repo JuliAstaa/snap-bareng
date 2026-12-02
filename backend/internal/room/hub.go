@@ -50,7 +50,7 @@ func NewHub(store storage.Store, signer storage.Signer, roomTTL, resultTTL time.
 }
 
 // Create makes a room with the host peer already registered. It returns the host token.
-func (h *Hub) Create(hostName string) (*Room, string) {
+func (h *Hub) Create(hostName string, mode Mode) (*Room, string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	var code string
@@ -60,7 +60,7 @@ func (h *Hub) Create(hostName string) (*Room, string) {
 			break
 		}
 	}
-	r := newRoom(code, h)
+	r := newRoom(code, mode, h)
 	tok := newToken()
 	name := cleanText(hostName, 24)
 	if name == "" {
@@ -70,7 +70,7 @@ func (h *Hub) Create(hostName string) (*Room, string) {
 		r.peers[RoleHost] = &Peer{Role: RoleHost, Name: name, tokenHash: hashToken(tok), leftAt: time.Now()}
 	})
 	h.rooms[code] = r
-	slog.Info("room created", "room", code)
+	slog.Info("room created", "room", code, "mode", mode)
 	return r, tok
 }
 

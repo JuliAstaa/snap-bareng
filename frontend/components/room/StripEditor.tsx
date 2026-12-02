@@ -59,7 +59,7 @@ export function StripEditor() {
               <span className="w-14 shrink-0 text-sm text-muted">Slot {slot + 1}</span>
               <div className="flex flex-wrap gap-1.5">
                 {state.shots.map((s) => {
-                  const complete = !!(s.host && s.guest);
+                  const complete = !!(s.host && (state.mode === "local" || s.guest));
                   return (
                     <button
                       key={s.index}

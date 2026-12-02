@@ -42,7 +42,7 @@ func phaseOf(m map[string]any) string {
 
 func TestCodeFormat(t *testing.T) {
 	h := newTestHub(t)
-	r, tok := h.Create("Ana")
+	r, tok := h.Create("Ana", ModeRemote)
 	if len(r.Code) != 6 || strings.ContainsAny(r.Code, "IO01") || tok == "" {
 		t.Fatalf("bad code %q", r.Code)
 	}
@@ -50,7 +50,7 @@ func TestCodeFormat(t *testing.T) {
 
 func TestFullSessionFlow(t *testing.T) {
 	h := newTestHub(t)
-	r, hostTok := h.Create("Ana")
+	r, hostTok := h.Create("Ana", ModeRemote)
 
 	host := NewClient()
 	role, err := r.Join(host, "Ana", hostTok)
@@ -165,5 +165,39 @@ func TestBuildSchedule(t *testing.T) {
 		if it.At != want[i] {
 			t.Fatalf("shot %d at %d, want %d", i, it.At, want[i])
 		}
+	}
+}
+
+func TestLocalModeFlow(t *testing.T) {
+	h := newTestHub(t)
+	r, hostTok := h.Create("Ana", ModeLocal)
+
+	host := NewClient()
+	if role, err := r.Join(host, "Ana", hostTok); err != nil || role != RoleHost {
+		t.Fatalf("host join: %v %v", role, err)
+	}
+	if m := waitFor(t, host, "welcome"); m["state"].(map[string]any)["mode"] != "local" {
+		t.Fatalf("snapshot should carry mode: %v", m)
+	}
+
+	// Nobody else can join a one-device room.
+	if _, err := r.Join(NewClient(), "Budi", ""); err != ErrRoomFull {
+		t.Fatalf("expected room_full, got %v", err)
+	}
+	if info, _ := r.Info(); !info.Full || info.Mode != ModeLocal {
+		t.Fatalf("info should be full/local: %+v", info)
+	}
+
+	// Start works without a ready toggle; host photos alone complete a shot.
+	r.Handle(host, RoleHost, InMsg{Type: "start"})
+	sched := waitFor(t, host, "schedule")
+	n := len(sched["shots"].([]any))
+	for i := range n {
+		if err := r.PhotoUploaded(RoleHost, 1, i, "k", "/u"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if info, _ := r.Info(); info.Phase != PhaseReview {
+		t.Fatalf("expected review, got %s", info.Phase)
 	}
 }

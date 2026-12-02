@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { setMicEnabled } from "@/store/media";
-import { useFriend, useMe, useRoom } from "@/store/room";
+import { useFriend, useIsLocal, useMe, useRoom } from "@/store/room";
 import { VideoTile } from "./ui";
 
 export function VideoTiles() {
@@ -12,6 +12,11 @@ export function VideoTiles() {
   const me = useMe();
   const friend = useFriend();
   const [mic, setMic] = useState(true);
+  const oneDevice = useIsLocal();
+
+  if (oneDevice) {
+    return <VideoTile stream={local} muted mirror className="aspect-[3/4] w-full sm:aspect-video" />;
+  }
 
   const friendLabel = friend ? friend.name : "teman";
   return (

@@ -29,7 +29,10 @@ export function ResultView() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Jadi! 🎞️</h1>
           <p className="mt-1 text-sm text-muted">
-            Kalian berdua dapat strip yang sama. Link hasil berlaku 7 hari, foto mentah dihapus saat room kedaluwarsa.
+            {state.mode === "local"
+              ? "Bagikan link ke yang ikut foto."
+              : "Kalian berdua dapat strip yang sama."}{" "}
+            Link hasil berlaku 7 hari, foto mentah dihapus saat room kedaluwarsa.
           </p>
         </div>
         <a className="btn-primary w-full" href={downloadUrl(state.resultUrl)} download>
@@ -62,7 +65,7 @@ export function ResultView() {
         </div>
         {isHost ? (
           <button className="btn w-full" onClick={() => send({ type: "phase", phase: "lobby" })}>
-            Sesi baru di room ini
+            {state.mode === "local" ? "Foto lagi" : "Sesi baru di room ini"}
           </button>
         ) : (
           <p className="text-center text-sm text-muted">{host?.name ?? "Host"} bisa memulai sesi baru dari room ini.</p>

@@ -16,15 +16,15 @@ export default function Home() {
       </header>
       <main className="grid flex-1 items-center gap-12 py-10 md:grid-cols-[1.1fr_1fr]">
         <section>
-          <p className="label">Photobooth jarak jauh</p>
+          <p className="label">Photobooth online</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
             Foto bareng,
             <br />
             walau beda tempat.
           </h1>
           <p className="mt-4 max-w-md text-muted">
-            Dua orang, satu room, countdown serentak. Hasilnya satu photostrip berdua dengan foto resolusi penuh dari
-            kamera masing-masing.
+            Jarak jauh: dua orang, satu room, countdown serentak, satu photostrip berdua dari kamera masing-masing.
+            Jarak dekat: rame-rame di depan satu HP atau laptop, langsung jepret.
           </p>
           <ol className="mt-8 grid gap-4 sm:grid-cols-2">
             {steps.map(([title, body], i) => (

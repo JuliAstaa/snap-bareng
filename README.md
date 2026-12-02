@@ -32,6 +32,7 @@ Tests: `cd backend && go test ./...`
 - **Photos** are captured from the visible `<video>` element (max 1280 px, JPEG 0.85), uploaded over REST with 3 retries, and the server moves to `review` once every pair is in (or marks a shot as failed after 20 s).
 - **Files** are stored under `raw/{code}/{round}/{index}_{role}.jpg` and `results/{id}.png` in the private bucket. The browser gets them through `/api/files/...?exp=&sig=`, a link HMAC-signed by the backend, which streams the object from MinIO. MinIO doesn't need to be publicly reachable, and the canvas isn't tainted by CORS.
 - **Video** uses native WebRTC (perfect negotiation, guest = polite) with signaling over the room WS. TURN credentials come from `/api/ice` (coturn REST scheme). If video fails, the session still runs.
+- **Two modes** (`mode` on `POST /api/rooms`): `remote` (default) is the two-device flow above. `local` is a one-device room: only the creator can join (others get `room_full`), there's no ready toggle or WebRTC, the camera opens without a mic, a shot is complete once the host photo is in, and each strip slot holds one wide 4:3 photo.
 - **Rejoin:** the token is stored in `localStorage` (`snapbareng:{CODE}`). Opening the same link again rejoins with the same role.
 
 ## Deploy with Docker Compose (appserver + MinIO on dbserver)

@@ -42,6 +42,25 @@ export function ReadyBar() {
   );
 }
 
+/** One-device rooms: no friend to wait for, just pose and start. */
+export function StartBar() {
+  const send = useRoom((s) => s.send);
+  const cameraOk = useRoom((s) => !!s.localStream && !s.cameraLost);
+  const countdown = useRoom((s) => s.state?.settings.countdown ?? 3);
+  return (
+    <div className="card sticky bottom-3 z-10 flex flex-wrap items-center gap-3 p-3 shadow-lg">
+      <span className="min-w-0 flex-1 text-sm text-muted">
+        {cameraOk
+          ? `Masuk frame semua, ada hitung mundur ${countdown} detik tiap jepretan.`
+          : "Menunggu kamera aktif…"}
+      </span>
+      <button className="btn-primary" disabled={!cameraOk} onClick={() => send({ type: "start" })}>
+        Mulai foto
+      </button>
+    </div>
+  );
+}
+
 function Dot({ on, label, dim }: { on: boolean; label: string; dim?: boolean }) {
   return (
     <span className={`flex min-w-0 items-center gap-1.5 ${dim ? "opacity-50" : ""}`}>
